@@ -6,6 +6,10 @@
 # handle the rest. WAYPOINT_PHASE_GATE=off lifts the gate for a session.
 # Installed by the Waypoint installer; wired to beforeShellExecution.
 
+# A session the project listed in .waypoint/skip-when is not Waypoint's.
+lib="$(dirname "$0")/waypoint-skip.sh"
+[ -f "$lib" ] && . "$lib" && waypoint_skip . && { printf '{"permission":"allow"}'; exit 0; }
+
 [ "${WAYPOINT_PHASE_GATE:-}" = "off" ] && { printf '{"permission":"allow"}'; exit 0; }
 
 proj=".waypoint/project.md"

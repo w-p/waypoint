@@ -3,6 +3,10 @@
 # starts, via Cursor's additional_context. Project hooks run from the project
 # root. Installed by the Waypoint installer; wired in .cursor/hooks.json.
 
+# A session the project listed in .waypoint/skip-when is not Waypoint's.
+lib="$(dirname "$0")/waypoint-skip.sh"
+[ -f "$lib" ] && . "$lib" && waypoint_skip . && { printf '{}'; exit 0; }
+
 wp=".waypoint"
 [ -f "$wp/opord.md" ] || { printf '{}'; exit 0; }
 

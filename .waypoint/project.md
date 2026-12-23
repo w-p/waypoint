@@ -15,6 +15,7 @@
 - Skill-driven update (2026-08-14 design) — the `update-waypoint` core skill: reads `.waypoint/VERSION` (`revision:` plus the new `origin:`), clones or reuses the source, reruns install, narrates the change log, and three-way merges an extended OPORD with the developer reviewing the diff. Install became the refresh mechanism; the standing-checkout requirement retired
 - Enforcement ladder (2026-08-31 design) — every rule at the strongest layer its host can hold. A standing-rules region in the OPORD, composed into both adapter rule files by the installer with a drift test; Claude Code hooks (session-start and post-compaction injection, per-prompt reminder, phase gate on edits and shell writes, block-once memory backstop, opt-in question gate); Cursor hooks (session-start injection, shell gate, edit watcher plus stop follow-up, memory reminder); wiring created/merged/printed, never blind-edited; a §3f Voice section with the register boundary; the machine-read `**Phase:**` line; the README "What's enforced" matrix. `WAYPOINT_PHASE_GATE=off` lifts the gates for a session
 - Standing rules and lessons pipeline (2026-10-12 design) — `sop.md`, a project-owned document of rules distilled from lessons, read every boot after the memory step and owned like the OPORD (installed, fast-forwarded when unextended, merged by `update-waypoint`); the `promoted:` marker on memory files; the `report` skill with its status-reply and lessons checklists; the OPORD's **Conversational posture** (§3c) and **CCIR and decision points** (§5) blocks
+- Skip file (2026-12-23 design) — an optional, project-owned `.waypoint/skip-when` listing paths that exist only in sessions that aren't Waypoint's, such as a bot's in a checkout of the project. A shared helper, `adapters/shared/waypoint-skip.sh`, is installed beside each adapter's hooks; every hook checks it first and does nothing when a listed path exists. The installer composes a line naming those paths into both rule files, between `skip-when` markers, on every install, and never writes the skip file
 - README — what Waypoint is, how to install it, what's enforced, and how to keep it current
 - `CHANGELOG.md` — dated entries, backfilled to the first commit
 
@@ -47,6 +48,7 @@
 
 **Plan**
 
+- `.waypoint/design/2026-12-23-skip-when.md` §5 — small enough that the plan lives in the design. Executed on branch `v2-skip-when`.
 - `.waypoint/plan/2026-10-12-standing-rules-and-lessons-pipeline.md` — `sop.md`, the OPORD edits, the `report` skill, the promotion marker, installer ownership. Executed; uncommitted on `v2`.
 - `.waypoint/plan/2026-08-31-enforcement-ladder.md` — standing-rules extraction, adapter hooks for injection and gates on both vendors, the register boundary, the README capability contract. Executed; in the working tree on `v2`.
 - `.waypoint/plan/2026-08-14-skill-driven-update.md` — update becomes a core skill, install becomes the refresh mechanism, VERSION gains `origin:`. Executed; in the working tree on `v2`.

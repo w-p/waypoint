@@ -4,6 +4,10 @@
 # The stop hook reads the record and sends the agent back to correct them.
 # Installed by the Waypoint installer; wired to afterFileEdit.
 
+# A session the project listed in .waypoint/skip-when is not Waypoint's.
+lib="$(dirname "$0")/waypoint-skip.sh"
+[ -f "$lib" ] && . "$lib" && waypoint_skip . && exit 0
+
 [ "${WAYPOINT_PHASE_GATE:-}" = "off" ] && exit 0
 
 proj=".waypoint/project.md"

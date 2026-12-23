@@ -35,6 +35,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$ROOT/skills"
 TMPL_SRC="$ROOT/templates"
 ADAPTERS="$ROOT/adapters"
+SKIP_HELPER="$ADAPTERS/shared/waypoint-skip.sh"
+
+# The hooks and this installer read .waypoint/skip-when the same way.
+# shellcheck source=adapters/shared/waypoint-skip.sh
+. "$SKIP_HELPER"
 
 # Core skills shipped by the framework. Install refreshes exactly these;
 # user-authored skills in .waypoint/skills/ are never touched.
@@ -80,6 +85,7 @@ install_core() {
 
 	write_revision "$dest"
 	compose_rule_files "$dest"
+	report_skip_when "$dest"
 
 	echo ""
 	if [ -f "$wp/conops.md" ]; then
@@ -259,10 +265,55 @@ compose_rule_files() {
 	local dest="$1" opord="$1/.waypoint/opord.md"
 	if [ -f "$dest/.claude/rules/waypoint.md" ]; then
 		compose_standing_rules "$opord" "$dest/.claude/rules/waypoint.md"
+		compose_skip_when "$dest" "$dest/.claude/rules/waypoint.md"
 	fi
 	if [ -f "$dest/.cursor/rules/session-briefing.mdc" ]; then
 		compose_standing_rules "$opord" "$dest/.cursor/rules/session-briefing.mdc"
+		compose_skip_when "$dest" "$dest/.cursor/rules/session-briefing.mdc"
 	fi
+}
+
+# A rule file loads before any hook runs, and no hook can unload it, so the
+# rule itself has to name the paths that mark a session as not Waypoint's.
+# The line sits between markers and is recomposed from .waypoint/skip-when on
+# every install, like the standing rules; without that file the region is
+# empty. Naming the paths saves the model a read of the file to decide.
+compose_skip_when() {
+	local dest="$1" rule="$2" paths names line tmp
+	[ -f "$rule" ] || return 0
+	paths="$(waypoint_skip_paths "$dest")"
+	line=""
+	if [ -n "$paths" ]; then
+		names="$(printf '%s\n' "$paths" | sed 's/.*/`&`/' | paste -sd ',' - | sed 's/,/, /g')"
+		line="This briefing and the standing rules below do not apply to a session in which any of these paths exists in the project: $names. In that session, ignore them and follow the project's own instructions."
+	fi
+	tmp="$(mktemp)"
+	awk -v line="$line" '
+		/<!-- waypoint:skip-when -->/ || /<!-- skip-when:begin -->/ {
+			print "<!-- skip-when:begin -->"
+			if (line != "") print line
+			print "<!-- skip-when:end -->"
+			skip = ($0 ~ /<!-- skip-when:begin -->/)
+			next
+		}
+		/<!-- skip-when:end -->/ { skip = 0; next }
+		skip { next }
+		{ print }
+	' "$rule" >"$tmp"
+	mv "$tmp" "$rule"
+}
+
+# .waypoint/skip-when is project-owned: the installer reads it and never
+# writes it. Say what it found, because the rule line only follows an edit to
+# that file on the next install.
+report_skip_when() {
+	local dest="$1" paths
+	paths="$(waypoint_skip_paths "$dest")"
+	[ -n "$paths" ] || return 0
+	echo ""
+	echo "→ Sessions Waypoint stays out of (.waypoint/skip-when):"
+	printf '%s\n' "$paths" | sed 's/^/    /'
+	echo "  After editing that file, reinstall so the rule files name the same paths."
 }
 
 # Hook scripts are framework-owned and named waypoint-*.sh, so refreshing them
@@ -278,6 +329,7 @@ install_claude_hooks() {
 		cp "$f" "$hooks/$(basename "$f")"
 		chmod +x "$hooks/$(basename "$f")"
 	done
+	cp "$SKIP_HELPER" "$hooks/waypoint-skip.sh"
 	echo "  ✓ .claude/hooks/waypoint-*.sh"
 	if [ ! -f "$settings" ]; then
 		cp "$frag" "$settings"
@@ -318,6 +370,7 @@ install_cursor_hooks() {
 		cp "$f" "$hooks/$(basename "$f")"
 		chmod +x "$hooks/$(basename "$f")"
 	done
+	cp "$SKIP_HELPER" "$hooks/waypoint-skip.sh"
 	echo "  ✓ .cursor/hooks/waypoint-*.sh"
 	if [ ! -f "$config" ]; then
 		cp "$frag" "$config"

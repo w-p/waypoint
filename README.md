@@ -117,6 +117,27 @@ Everything else — when to ask, how designs are judged, how prose reads — is 
 purpose. It's judgment, and the delivered standing rules keep the criteria for that
 judgment in front of the model.
 
+### Sessions that aren't Waypoint's
+
+Some projects also run an automated agent in a checkout of the same repository, such as a
+support bot on a hosted platform, with instructions of its own. A committed adapter reaches
+that agent too: the hooks would brief it, gate it, and ask it for memory notes. To keep
+Waypoint out of those sessions, name a path that exists only there in
+`.waypoint/skip-when`, one per line, relative to the project root:
+
+```
+# Bot sessions: the platform writes this file before the agent starts.
+support-output/support-input.json
+```
+
+When any listed path exists, every Waypoint hook does nothing, and the rule file tells the
+model that the briefing and standing rules don't apply. The file is yours: install never
+creates or changes it. The hooks read it every time, but the rule file's line is written at
+install, so reinstall after editing it.
+
+The skip file is for an agent that has its own instructions. Like the gates, it's not a
+security boundary: an agent that creates a listed path turns Waypoint off for its session.
+
 ## Skills
 
 | Skill | Use it when |
@@ -158,7 +179,7 @@ before this skill existed, run it once; the reinstall lays the skill down:
 - **Framework-owned files are replaced wholesale**: core skills, your editor's adapter,
   the memory README. Skills you wrote yourself are never touched.
 - **Project-owned files are never rewritten**: `project.md`, a written `conops.md`, and
-  an OPORD or SOP you've extended. One you *haven't* extended is fast-forwarded to the
+  an OPORD or SOP you've extended, and `skip-when`. One you *haven't* extended is fast-forwarded to the
   new baseline automatically; the installer can prove nothing was lost.
 - **Old layouts are healed.** A legacy single `memory.md` becomes a dated file inside
   `memory/`. A briefing that an old version embedded in your `CLAUDE.md` moves to

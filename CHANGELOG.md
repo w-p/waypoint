@@ -9,6 +9,16 @@ affects those, merging is manual.
 
 ---
 
+## 2026-12-23
+
+- **`.waypoint/skip-when`: keep Waypoint out of sessions that aren't its own.** A project
+  that also runs an automated agent in a checkout of the same repository can list paths
+  that exist only in that agent's sessions, one per line. When one exists, every hook in
+  both adapters does nothing, and the rule file says the briefing and standing rules don't
+  apply. The file is optional and project-owned; install never creates or changes it.
+  **If you add or edit it, reinstall** so the rule file names the same paths. Nothing
+  changes for a project without the file.
+
 ## 2026-11-07
 
 - **New `craft` skill: how to shape code so the project stays organized.** Read when

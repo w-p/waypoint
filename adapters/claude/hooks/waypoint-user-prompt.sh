@@ -4,6 +4,10 @@
 # of the project's OPORD, so project extensions to those rules ride along.
 # Installed by the Waypoint installer; wired in .claude/settings.json.
 
+# A session the project listed in .waypoint/skip-when is not Waypoint's.
+lib="$(dirname "$0")/waypoint-skip.sh"
+[ -f "$lib" ] && . "$lib" && waypoint_skip "${CLAUDE_PROJECT_DIR:-.}" && exit 0
+
 wp="${CLAUDE_PROJECT_DIR:-.}/.waypoint"
 [ -f "$wp/opord.md" ] || exit 0
 
