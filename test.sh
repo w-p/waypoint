@@ -538,6 +538,89 @@ echo hi >"$p/app.txt"
 out="$(printf '{"status":"completed","loop_count":0}' | (cd "$p" && sh .cursor/hooks/waypoint-stop.sh))"
 if [ "$out" = "{}" ]; then ok "a committed memory entry dated today satisfies the backstop"; else no "a committed memory entry dated today satisfies the backstop"; fi
 
+# ─── Sessions the project marked as not Waypoint's ───────────────────────────
+
+# A project lists paths in .waypoint/skip-when; when one exists, every hook
+# steps aside and the rule file says the briefing does not apply.
+skiplist() {
+	printf '# sessions that are not Waypoint'"'"'s\n\n  bot/input.json  \n' >"$1/.waypoint/skip-when"
+}
+
+start "claude hooks step aside when a listed path exists"
+p="$(project "skip claude")"
+run install-claude "$p"
+exists "$p/.claude/hooks/waypoint-skip.sh" "the skip helper is installed beside the hooks"
+absent "$p/.waypoint/skip-when" "install does not create a skip file"
+skiplist "$p"
+git -C "$p" init -q
+echo hi >"$p/app.txt"
+printf '# P\n\n**Phase:** Ideation — skip test\n' >"$p/.waypoint/project.md"
+out="$(CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-session-start.sh")"
+case "$out" in *"boot checklist"*) ok "without the listed path, Waypoint runs as before";; *) no "without the listed path, Waypoint runs as before";; esac
+mkdir -p "$p/bot" && echo '{}' >"$p/bot/input.json"
+out="$(CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-session-start.sh")"
+if [ -z "$out" ]; then ok "session start is silent"; else no "session start is silent"; fi
+out="$(CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-user-prompt.sh")"
+if [ -z "$out" ]; then ok "user prompt is silent"; else no "user prompt is silent"; fi
+out="$(printf '{"tool_input":{"file_path":"%s/src/main.go"}}' "$p" | CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-phase-gate.sh")"
+if [ -z "$out" ]; then ok "the phase gate allows"; else no "the phase gate allows"; fi
+out="$(printf '{"tool_input":{"command":"rm -rf src"}}' | CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-shell-gate.sh")"
+if [ -z "$out" ]; then ok "the shell gate allows"; else no "the shell gate allows"; fi
+out="$(printf '{"stop_hook_active":false}' | CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-memory-backstop.sh")"
+if [ -z "$out" ]; then ok "the memory backstop does not block"; else no "the memory backstop does not block"; fi
+out="$(CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-question-gate.sh" </dev/null)"
+if [ -z "$out" ]; then ok "the question gate allows"; else no "the question gate allows"; fi
+
+start "comment lines in the skip file are not paths"
+printf '# bot/input.json\n' >"$p/.waypoint/skip-when"
+out="$(CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-session-start.sh")"
+case "$out" in *"boot checklist"*) ok "a commented-out path does not skip";; *) no "a commented-out path does not skip";; esac
+
+start "a hook without the helper runs as before"
+skiplist "$p"
+rm "$p/.claude/hooks/waypoint-skip.sh"
+out="$(CLAUDE_PROJECT_DIR="$p" sh "$p/.claude/hooks/waypoint-session-start.sh")"
+case "$out" in *"boot checklist"*) ok "falls back to Waypoint, not to silence";; *) no "falls back to Waypoint, not to silence";; esac
+
+start "the rule file names the listed paths"
+p="$(project skiprule)"
+run install-claude "$p"
+if grep -qF "do not apply to a session" "$p/.claude/rules/waypoint.md"; then no "no skip line without a skip file"; else ok "no skip line without a skip file"; fi
+holds "$p/.claude/rules/waypoint.md" "<!-- skip-when:begin -->" "the empty region is kept for a later skip file"
+skiplist "$p"
+echo "other/marker" >>"$p/.waypoint/skip-when"
+cp "$p/.waypoint/skip-when" "$p/skip-when.before"
+run install-claude "$p"
+holds "$p/.claude/rules/waypoint.md" '`bot/input.json`, `other/marker`' "the rule names every listed path"
+said "Sessions Waypoint stays out of" "the installer reports the skip file"
+same "$p/.waypoint/skip-when" "$p/skip-when.before" "reinstall never touches the skip file"
+run install-core "$p"
+n="$(grep -c 'do not apply to a session' "$p/.claude/rules/waypoint.md")"
+if [ "$n" = "1" ]; then ok "recomposing keeps one line"; else no "recomposing keeps one line — found $n"; fi
+rm "$p/.waypoint/skip-when"
+run install-claude "$p"
+if grep -qF "do not apply to a session" "$p/.claude/rules/waypoint.md"; then no "removing the skip file removes the line"; else ok "removing the skip file removes the line"; fi
+
+start "cursor hooks step aside too"
+p="$(project skipcursor)"
+run install-cursor "$p"
+exists "$p/.cursor/hooks/waypoint-skip.sh" "the skip helper is installed beside the hooks"
+skiplist "$p"
+run install-cursor "$p"
+holds "$p/.cursor/rules/session-briefing.mdc" '`bot/input.json`' "the mdc rule names the listed path"
+mkdir -p "$p/bot" && echo '{}' >"$p/bot/input.json"
+printf '# P\n\n**Phase:** Ideation — skip test\n' >"$p/.waypoint/project.md"
+out="$(cd "$p" && sh .cursor/hooks/waypoint-session-start.sh)"
+if [ "$out" = "{}" ]; then ok "session start injects nothing"; else no "session start injects nothing"; fi
+out="$(printf '{"command":"rm -rf build","cwd":"/x"}' | (cd "$p" && sh .cursor/hooks/waypoint-shell-gate.sh))"
+if [ "$out" = '{"permission":"allow"}' ]; then ok "the shell gate allows"; else no "the shell gate allows"; fi
+printf '{"file_path":"src/a.ts","edits":[]}' | (cd "$p" && sh .cursor/hooks/waypoint-edit-watch.sh)
+absent "$p/.cursor/waypoint-out-of-phase-edits" "the edit watch records nothing"
+git -C "$p" init -q
+echo hi >"$p/app.txt"
+out="$(printf '{"status":"completed","loop_count":0}' | (cd "$p" && sh .cursor/hooks/waypoint-stop.sh))"
+if [ "$out" = "{}" ]; then ok "the stop hook sends nothing back"; else no "the stop hook sends nothing back"; fi
+
 # ─── Dogfooding invariant ────────────────────────────────────────────────────
 
 # Waypoint tracks its own development, so its .waypoint/ is a live install of the

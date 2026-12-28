@@ -1,5 +1,7 @@
 # Waypoint Session Briefing
 
+<!-- waypoint:skip-when -->
+
 At the start of every new session, before acting on the user's request:
 
 1. Read `.waypoint/opord.md`

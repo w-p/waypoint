@@ -5,6 +5,10 @@
 # attempt passes.
 # Installed by the Waypoint installer; wired to Stop in .claude/settings.json.
 
+# A session the project listed in .waypoint/skip-when is not Waypoint's.
+lib="$(dirname "$0")/waypoint-skip.sh"
+[ -f "$lib" ] && . "$lib" && waypoint_skip "${CLAUDE_PROJECT_DIR:-.}" && exit 0
+
 root="${CLAUDE_PROJECT_DIR:-.}"
 wp="$root/.waypoint"
 [ -d "$wp/memory" ] || exit 0

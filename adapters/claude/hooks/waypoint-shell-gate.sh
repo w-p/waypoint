@@ -5,6 +5,10 @@
 # the gate for a session with WAYPOINT_PHASE_GATE=off.
 # Installed by the Waypoint installer; wired to PreToolUse on Bash.
 
+# A session the project listed in .waypoint/skip-when is not Waypoint's.
+lib="$(dirname "$0")/waypoint-skip.sh"
+[ -f "$lib" ] && . "$lib" && waypoint_skip "${CLAUDE_PROJECT_DIR:-.}" && exit 0
+
 [ "${WAYPOINT_PHASE_GATE:-}" = "off" ] && exit 0
 
 root="${CLAUDE_PROJECT_DIR:-.}"

@@ -6,6 +6,10 @@
 # 2. Memory backstop: the tree changed but nothing was recorded in memory today.
 # Installed by the Waypoint installer; wired to stop.
 
+# A session the project listed in .waypoint/skip-when is not Waypoint's.
+lib="$(dirname "$0")/waypoint-skip.sh"
+[ -f "$lib" ] && . "$lib" && waypoint_skip . && { printf '{}'; exit 0; }
+
 input="$(cat)"
 case "$input" in
 	*'"loop_count":0'* | *'"loop_count": 0'*) ;;
